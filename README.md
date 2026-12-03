@@ -4,34 +4,6 @@ A web app that helps Saraaf, a B2B commodity trader working across Central and S
 
 Built for the Optimizing & Risk Modeling project by Maryam Aftab, Martin Boakye, Hasnain Mankani, Rakshith Narayanaswamy and Nyssa Simmerman.
 
-It's a static site: plain HTML, CSS and JavaScript with no build step and no server.
-
-## Put it on GitHub Pages
-
-1. Create a new repository on GitHub (public, or private on a plan that allows Pages).
-2. Upload the contents of this folder to the repository's `main` branch, including the hidden `.github` folder and the `.nojekyll` file. From a terminal:
-   ```bash
-   git init && git add . && git commit -m "Saraaf decision tool"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/<repo-name>.git
-   git push -u origin main
-   ```
-3. In the repository, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. Open the **Actions** tab. The "Test and deploy to GitHub Pages" workflow runs the unit tests, then publishes the site. When it turns green, the site is live at
-   `https://<your-username>.github.io/<repo-name>/`
-
-Every later push to `main` re-runs the tests and redeploys. If a test fails, the site isn't updated.
-
-**Simpler alternative (no Actions):** in **Settings → Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`. The site works the same way, but the tests won't run before deploying.
-
-## Run it locally
-
-Open `index.html` in a browser, or serve the folder:
-
-```bash
-python3 -m http.server 8000   # then open http://localhost:8000
-```
-
 ## Features
 
 - **Supplier ranking**: expected profit, margin, chance of a loss and a bad-case result (1 in 20) for every supplier.
