@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Supplier selection and risk modeling tool for Saraaf: picks the best supplier for each order after quality, logistics, capital and price risk.">
+<title>Saraaf Supplier Decision Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head><body>
+<header class="band"><div class="wrap">
+<div class="byline"><span><b>Decision tool</b> · Supplier selection</span><span>Presented by Maryam Aftab, Martin Boakye, Hasnain Mankani, Rakshith Narayanaswamy, Nyssa Simmerman</span></div>
+<div class="brand"><p class="mark">Saraaf<i></i></p><div class="tagline">Optimizing &amp;<br>Risk Modeling</div></div>
+<h1>Which supplier should Saraaf commit this order to?</h1>
+<p class="sub">Enter the order, your suppliers and your money position. The tool weighs each supplier's price against its track record, quality, the land or sea route and your working capital, then recommends one supplier for the best risk-adjusted profit.</p>
+<div class="top">
+ <section aria-label="Order" class="panel">
+  <div class="sh"><span class="pill">01</span><h2>This order</h2></div>
+  <div class="grid">
+   <label>Commodity<input id="o_name" type="text"></label>
+   <label>Quantity (tons)<input id="o_qty" type="number" min="1" step="1"></label>
+   <label>Buyer price (USD / ton)<input id="o_sellPrice" type="number" min="0" step="1"></label>
+   <label>Buyer deadline (days from order)<input id="o_deadline" type="number" min="0"></label>
+   <label>Buyer pays (days after delivery)<input id="o_payTerms" type="number" min="0"></label>
+   <label>Advance to supplier (% of price)<input id="o_upfrontPct" type="number" min="0" max="100"></label>
+  </div>
+  <div class="quick">
+   <label>Risk appetite: highest chance of losing money you accept <b id="mlpv"></b><input id="r_maxLossProb" type="range" min="1" max="50" step="1"></label>
+   <label class="tog"><input id="l_borderClosed" type="checkbox"> Land border closed</label>
+  </div>
+  <div class="grid" style="margin-top:12px">
+   <label>Shipping route<select id="l_choice"><option value="auto">Best for each supplier</option><option value="land">Force land</option><option value="sea">Force sea</option></select></label>
+  </div>
+ </section>
+ <section class="verdict" aria-live="polite" id="verdict"></section>
+</div></div></header>
+
+<section class="band"><div class="wrap">
+ <div class="sh"><span class="pill">02</span><h2>How the suppliers compare</h2></div>
+ <p class="sub">Ranked by expected profit on this order after quality losses, freight, delays, financing and the chance the supplier fails to deliver. Reliability and defect rates are adjusted for how many orders each supplier has done with you, so a new supplier's claims count for less.</p>
+ <div class="panel scroll"><table id="rank"></table></div>
+ <h3 style="margin:30px 0 4px;font:800 22px/1.1 'Inter Tight',sans-serif;letter-spacing:-.03em">Range of outcomes</h3>
+ <p class="small" style="margin:0">Bar: 90% of simulated outcomes (5th to 95th percentile). Dot: expected profit. Black line: break-even.</p>
+ <div class="range" id="range"></div><div class="axis" id="axis"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <div class="sh"><span class="pill">03</span><h2>Suppliers</h2></div>
+ <p class="sub">Edit the figures from your records. "Orders with you" drives how much the tool trusts the reliability and defect numbers.</p>
+ <div class="panel scroll"><table class="edit" id="sup"></table></div>
+ <div class="actions"><button id="add" class="ghost">Add supplier</button></div>
+</div></section>
+
+<section class="band dark"><div class="wrap">
+ <div class="sh"><span class="pill">04</span><h2>Land or sea</h2></div>
+ <p class="sub" id="logsub"></p>
+ <div class="two" id="logi"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <div class="sh"><span class="pill">05</span><h2>Working capital and credit</h2></div>
+ <p class="sub">The full purchase and freight are paid out before the buyer pays. Anything above your cash is borrowed, and the bank holds part of your cash as collateral.</p>
+ <div class="two">
+  <div class="card"><h3>Your position</h3><div class="grid">
+   <label>Cash available (USD)<input id="f_cash" type="number" min="0" step="1000"></label>
+   <label>Credit line limit (USD)<input id="f_creditLimit" type="number" min="0" step="1000"></label>
+   <label>Collateral required (%)<input id="f_collateralPct" type="number" min="0" max="99"></label>
+   <label>Cost of capital (% per year)<input id="f_rate" type="number" min="0" step="0.5"></label>
+  </div></div>
+  <div class="card" id="capcard"></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <details><summary>Risk assumptions</summary>
+  <div class="grid" style="margin-top:10px">
+   <label>Cost per defective ton (USD)<input id="r_rejectCost" type="number" min="0"></label>
+   <label>Penalty if supplier fails (% of order value)<input id="r_failPenaltyPct" type="number" min="0"></label>
+   <label>Advance recovered if supplier fails (%)<input id="r_advanceRecovery" type="number" min="0" max="100"></label>
+   <label>Late penalty (USD per day)<input id="r_latePenalty" type="number" min="0"></label>
+   <label>Price and currency swing (± % over the trade)<input id="r_priceVol" type="number" min="0" step="0.5"></label>
+   <label>Default reliability for unproven suppliers (%)<input id="r_priorOnTime" type="number" min="0" max="100"></label>
+   <label>Default defect rate for unproven suppliers (%)<input id="r_priorDefect" type="number" min="0" max="100"></label>
+   <label>Orders before a record is trusted half-way<input id="r_priorWeight" type="number" min="1"></label>
+   <label>Supplier counts as "new" below (orders)<input id="r_newThreshold" type="number" min="0"></label>
+  </div>
+ </details>
+ <details><summary>How the tool works</summary>
+  <ol style="max-width:75ch">
+   <li><b>Trust-adjusted track record.</b> Each supplier's reliability and defect rate are blended with cautious defaults: adjusted = (orders × own rate + N × default) ÷ (orders + N), where N is the "trusted half-way" setting. With 45 orders a supplier's own record dominates; with 3 it is mostly the default. This is how new suppliers face a higher bar.</li>
+   <li><b>Profit if delivered</b> = buyer revenue − purchase − defective tons × cost per defective ton − freight − financing − late penalty. Financing charges the cost of capital on the advance from order to buyer payment, and on the balance and freight from shipment to buyer payment.</li>
+   <li><b>Loss if the supplier fails</b> = penalty to the buyer + unrecovered advance + financing on the advance.</li>
+   <li><b>Expected profit</b> = reliability × profit if delivered − (1 − reliability) × loss if failed, averaged over route disruption.</li>
+   <li><b>Route.</b> Each route has a chance of disruption (border closure, port delay) that adds cost and days. Ticking "Land border closed" sets land disruption to certain.</li>
+   <li><b>Risk.</b> 4,000 simulated trades per supplier and route draw delivery, disruption, defect rate and price/currency swings to give the chance of a loss and the bad-case (5th percentile) result.</li>
+   <li><b>Recommendation.</b> The highest expected profit among suppliers that have enough capacity, fit within your credit line, and stay within your risk appetite.</li>
+  </ol>
+ </details>
+ <div class="actions"><button id="copy">Copy summary</button><button id="csv" class="ghost">Download ranking (CSV)</button><button id="reset" class="ghost">Reset to example data</button></div>
+ <p class="small" id="toast"></p>
+ <p class="small">Example figures are illustrative; replace them with Saraaf's own. Built from the team's interview with Saraaf's founder. Inputs are saved in this browser only.</p>
+</div></section>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body></html>
