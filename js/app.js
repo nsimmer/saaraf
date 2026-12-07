@@ -93,5 +93,6 @@ $('csv').onclick=()=>{const r=last,rows=[['Rank','Supplier','Type','Price USD/t'
  const csv=rows.map(r=>r.map(v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='saraaf-supplier-ranking.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('CSV downloaded.')};
 $('reset').onclick=()=>{st=JSON.parse(JSON.stringify(DEF));bindTop();drawSup();drawLog();run();toast('Example data restored.')};
+window.addEventListener('pagehide',()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}});
 bindTop();drawSup();drawLog();run();
 }

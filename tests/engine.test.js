@@ -113,3 +113,81 @@ test('results are repeatable (seeded simulation)', () => {
   const a = E.evaluate(base()), b = E.evaluate(base());
   assert.deepStrictEqual(a.rows.map(x => x.m.pLoss), b.rows.map(x => x.m.pLoss));
 });
+
+// ---- Order-split solver (Excel Solver model) ----
+const LP = require('../js/lp.js');
+const workbook = () => ({ orderKg: 300000, commission: 8.7, newCapPct: 25, maxDefectPct: 0.65, useNewCap: true, useDefect: true,
+  suppliers: [
+    { code: 'SUP-CT-01', isNew: false, capacityKg: 162921,    price: 349.64099,  defectPct: 0.677 },
+    { code: 'SUP-CT-02', isNew: false, capacityKg: 123745.19, price: 352.815722, defectPct: 0.6748 },
+    { code: 'SUP-CT-03', isNew: true,  capacityKg: 91909,     price: 364.806461, defectPct: 0.4211 },
+    { code: 'SUP-CT-04', isNew: true,  capacityKg: 78979,     price: 347.31004,  defectPct: 0.6052 },
+    { code: 'SUP-CT-05', isNew: true,  capacityKg: 62750,     price: 360.134853, defectPct: 0.8749 },
+    { code: 'SUP-CT-06', isNew: true,  capacityKg: 60338,     price: 344.960943, defectPct: 0.348 }] });
+
+test('solver reproduces the Excel Solver result exactly', () => {
+  const r = LP.procure(workbook());
+  assert.deepStrictEqual(r.q, [162921, 62079, 0, 14662, 0, 60338]);
+  near(r.cost, 104772820.12304202, 0.01);
+  near(r.defectKg, 1820.594926, 1e-6);
+  near(r.avgPrice, 349.24273374347337, 1e-9);
+  assert.strictEqual(r.commission, 2610000);
+});
+
+test('solver respects every constraint', () => {
+  const p = workbook(), r = LP.procure(p);
+  near(r.totalKg, p.orderKg, 0.01);
+  r.q.forEach((v, i) => assert.ok(v >= 0 && v <= p.suppliers[i].capacityKg + 0.01));
+  assert.ok(r.newKg <= 75000 + 0.01);
+  assert.ok(r.defectKg <= 1950 + 1e-6);
+});
+
+test('turning off the new-supplier cap lets cheaper new ginners in', () => {
+  const p = workbook(), a = LP.procure(p); p.useNewCap = false;
+  const b = LP.procure(p);
+  assert.ok(b.cost < a.cost);
+  assert.ok(b.newKg > 75000);
+});
+
+test('a tight quality limit changes the split', () => {
+  const p = workbook(); p.maxDefectPct = 0.6;
+  const r = LP.procure(p);
+  assert.strictEqual(r.status, 'optimal');
+  assert.ok(r.defectKg <= 1800 + 1e-6);
+  assert.ok(r.cost > 104772820.12);
+});
+
+test('infeasible inputs are reported with a reason', () => {
+  const p = workbook(); p.orderKg = 700000;
+  assert.strictEqual(LP.procure(p).status, 'infeasible');
+  assert.match(LP.diagnose(p), /capacity/);
+  const q = workbook(); q.maxDefectPct = 0.2;
+  assert.strictEqual(LP.procure(q).status, 'infeasible');
+  assert.match(LP.diagnose(q), /defect limit/);
+});
+
+test('new-supplier cap sensitivity: +1 point saves PKR 16,517', () => {
+  const p = workbook(), r = LP.procure(p);
+  near(LP.sensitivity(p, r).newCap, 16517.05, 0.05);
+});
+
+test('simplex agrees with brute-force optimum on small random problems', () => {
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 150; k++) {
+    // 2 suppliers: optimum lies on a 1-D segment, so a fine grid search finds it
+    const s = [0, 1].map(() => ({ isNew: rnd() < 0.5, capacityKg: 50000 + rnd() * 100000, price: 340 + rnd() * 30, defectPct: 0.2 + rnd() * 0.8 }));
+    const p = { orderKg: 60000 + rnd() * 120000, commission: 8.7, newCapPct: rnd() * 80, maxDefectPct: 0.3 + rnd() * 0.6, useNewCap: true, useDefect: true, suppliers: s };
+    const D = p.orderKg; let best = Infinity;
+    for (let g = 0; g <= 20000; g++) {
+      const a = D * g / 20000, b = D - a; if (a > s[0].capacityKg || b > s[1].capacityKg) continue;
+      const nw = (s[0].isNew ? a : 0) + (s[1].isNew ? b : 0); if (nw > p.newCapPct / 100 * D + 1e-6) continue;
+      if (a * s[0].defectPct / 100 + b * s[1].defectPct / 100 > p.maxDefectPct / 100 * D + 1e-6) continue;
+      best = Math.min(best, a * s[0].price + b * s[1].price);
+    }
+    const r = LP.procure(p);
+    if (best === Infinity) { assert.strictEqual(r.status, 'infeasible'); continue; }
+    assert.strictEqual(r.status, 'optimal');
+    assert.ok(r.cost <= best + 1e-6 * best + 1, `solver ${r.cost} worse than grid ${best}`);
+    assert.ok(r.cost >= best - D * 40 / 20000 - 1, 'solver beat the grid by more than one grid step');
+  }
+});

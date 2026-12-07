@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Supplier selection and risk modeling tool for Saraaf: picks the best supplier for each order after quality, logistics, capital and price risk.">
+<meta name="description" content="Saraaf procurement tools: an order-split optimizer (Excel Solver model) and a supplier risk check covering quality, logistics, capital and price risk.">
 <title>Saraaf Supplier Decision Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -10,6 +10,74 @@
 <header class="band"><div class="wrap">
 <div class="byline"><span><b>Decision tool</b> · Supplier selection</span><span>Presented by Maryam Aftab, Martin Boakye, Hasnain Mankani, Rakshith Narayanaswamy, Nyssa Simmerman</span></div>
 <div class="brand"><p class="mark">Saraaf<i></i></p><div class="tagline">Optimizing &amp;<br>Risk Modeling</div></div>
+<nav class="tabs" role="tablist" aria-label="Tools">
+ <a role="tab" href="#split" id="tab-split" aria-controls="view-split">Split the order <span>Solver</span></a>
+ <a role="tab" href="#risk" id="tab-risk" aria-controls="view-risk">Risk-check one supplier <span>Simulation</span></a>
+</nav>
+</div></header>
+<main id="view-split" role="tabpanel" aria-labelledby="tab-split">
+<section class="band" style="padding-top:0"><div class="wrap">
+<h1>What is the cheapest way to split this cotton order across ginners?</h1>
+<p class="sub">The team's Excel Solver model, running live. It allocates the order to the lowest-priced ginners while respecting each ginner's capacity, a cap on new or growth suppliers, and a limit on expected defects. Change any number and the best split is recalculated instantly.</p>
+<div class="top">
+ <section aria-label="Order and rules" class="panel">
+  <div class="sh"><span class="pill">01</span><h2>Order and rules</h2></div>
+  <div class="grid">
+   <label>Commodity<input id="p_commodity" type="text"></label>
+   <label>Order quantity (kg)<input id="p_orderKg" type="number" min="0" step="1000"></label>
+   <label>Saraaf commission (PKR / kg)<input id="p_commission" type="number" min="0" step="0.1"></label>
+  </div>
+  <div class="rules">
+   <div class="rule"><label class="tog"><input id="p_useNewCap" type="checkbox"> Cap on new / growth suppliers</label>
+    <label>Most of the order that can go to them (%)<input id="p_newCapPct" type="number" min="0" max="100" step="1"></label></div>
+   <div class="rule"><label class="tog"><input id="p_useDefect" type="checkbox"> Quality limit</label>
+    <label>Highest average defect rate allowed (%)<input id="p_maxDefectPct" type="number" min="0" step="0.01"></label></div>
+  </div>
+ </section>
+ <section class="verdict" aria-live="polite" id="pverdict"></section>
+</div></div></section>
+
+<section class="band"><div class="wrap">
+ <div class="sh"><span class="pill">02</span><h2>The optimal split</h2></div>
+ <p class="sub">How much to buy from each ginner. Bars show the allocation against each ginner's available capacity.</p>
+ <div class="panel scroll"><table id="alloc"></table></div>
+</div></section>
+
+<section class="band dark"><div class="wrap">
+ <div class="sh"><span class="pill">03</span><h2>Rules check</h2></div>
+ <p class="sub">Every Solver constraint, the value the optimal split reaches, and whether that rule is what is holding the cost up.</p>
+ <div class="card scroll"><table id="rulestab"></table></div>
+ <p class="small" id="senshint" style="margin-top:12px"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <div class="sh"><span class="pill">04</span><h2>Ginners</h2></div>
+ <p class="sub">Supplier data from the Saraaf Trade Data Pack (FY25-26). Edit it or add ginners as new quotes come in.</p>
+ <div class="panel scroll"><table class="edit" id="psup"></table></div>
+ <div class="actions"><button id="padd" class="ghost">Add ginner</button></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <details><summary>How the solver works</summary>
+  <p style="max-width:75ch">This is the same linear program as the team's Excel workbook (Data → Solver, Simplex LP), solved in your browser with the simplex method.</p>
+  <ul style="max-width:75ch">
+   <li><b>Decision:</b> kilograms to buy from each ginner.</li>
+   <li><b>Objective:</b> minimise total sourcing cost = Σ unit price × kilograms.</li>
+   <li><b>Fulfil the order:</b> Σ kilograms = order quantity.</li>
+   <li><b>Capacity:</b> each ginner's kilograms ≤ its available capacity.</li>
+   <li><b>New-supplier cap:</b> kilograms from New/Growth ginners ≤ cap % × order (25% = 75,000 kg on a 300 t order).</li>
+   <li><b>Quality:</b> Σ defect rate × kilograms ≤ max defect % × order (0.65% = 1,950 kg).</li>
+   <li><b>Commission:</b> order kilograms × commission per kg. It is fixed per kg, so it doesn't change the best split, but it is reported.</li>
+  </ul>
+  <p class="small">"Binding" means the rule is fully used and loosening it would lower cost; the saving shown is found by re-solving with the rule loosened slightly.</p>
+ </details>
+ <div class="actions"><button id="pcopy">Copy summary</button><button id="pcsv" class="ghost">Download split (CSV)</button><button id="preset" class="ghost">Reset to workbook data</button></div>
+ <p class="small" id="ptoast"></p>
+ <p class="small">Model and data: Saraaf Cotton Procurement Solver Model (FY25-26). Prices in Pakistani rupees. Inputs are saved in this browser only.</p>
+</div></section>
+</main>
+<main id="view-risk" role="tabpanel" aria-labelledby="tab-risk" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
 <h1>Which supplier should Saraaf commit this order to?</h1>
 <p class="sub">Enter the order, your suppliers and your money position. The tool weighs each supplier's price against its track record, quality, the land or sea route and your working capital, then recommends one supplier for the best risk-adjusted profit.</p>
 <div class="top">
@@ -32,8 +100,7 @@
   </div>
  </section>
  <section class="verdict" aria-live="polite" id="verdict"></section>
-</div></div></header>
-
+</div></section>
 <section class="band"><div class="wrap">
  <div class="sh"><span class="pill">02</span><h2>How the suppliers compare</h2></div>
  <p class="sub">Ranked by expected profit on this order after quality losses, freight, delays, financing and the chance the supplier fails to deliver. Reliability and defect rates are adjusted for how many orders each supplier has done with you, so a new supplier's claims count for less.</p>
@@ -99,7 +166,11 @@
  <p class="small" id="toast"></p>
  <p class="small">Example figures are illustrative; replace them with Saraaf's own. Built from the team's interview with Saraaf's founder. Inputs are saved in this browser only.</p>
 </div></section>
+</main>
 
+<script src="js/lp.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/app.js"></script>
+<script src="js/split.js"></script>
+<script src="js/tabs.js"></script>
 </body></html>

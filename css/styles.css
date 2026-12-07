@@ -63,3 +63,24 @@ details{border-top:1px solid var(--line);padding:14px 0}summary{font-family:"Int
 #toast{min-height:20px}
 @media(max-width:600px){.rr{grid-template-columns:6em minmax(0,1fr)}.axis{margin-left:calc(6em + 10px)}table{font-size:13px}.orb2{left:-14px}}
 @media(prefers-reduced-motion:no-preference){.dot,.span{transition:left .35s,width .35s}}
+/* Tabs between the two tools */
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.tabs a{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:8px 20px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;text-decoration:none;font-size:16px}
+.tabs a span{font-size:12px;font-weight:600;color:var(--mut)}
+.tabs a.on{background:var(--slab);border-color:var(--slab);color:#fff}.tabs a.on span{color:#c4c8d2}
+.tabs a:focus-visible{outline:3px solid #5b7fd6;outline-offset:2px}
+main[hidden]{display:none}
+/* Solver rules and allocation bars */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.rule .tog{margin-bottom:2px}
+input:disabled{opacity:.45}
+.cap{height:12px;border-radius:6px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden;min-width:8px}
+.cap i{display:block;height:100%;background:linear-gradient(90deg,#b9c6e4,var(--peri));border-radius:6px}
+tr.tot td{border-top:2px solid var(--ink);font-weight:700}
+.dark .pill{color:#2e2f33}
+select{appearance:auto}
+.edit select{margin:0;min-width:140px}
+td.code{white-space:nowrap}
+.edit select{min-width:160px}
+.orb2 b{font-size:clamp(15px,1.8vw,22px)}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
